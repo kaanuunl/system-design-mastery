@@ -30,6 +30,16 @@ class Header(unittest.TestCase):
                     f"00-{TRACE}-{'0' * 16}-01"):
             self.assertIsNone(parse_traceparent(bad), bad)
 
+    def test_higher_versions_are_read_and_extra_fields_ignored(self) -> None:
+        context = SpanContext(TRACE, PARENT, sampled=True)
+        self.assertEqual(parse_traceparent(f"01-{TRACE}-{PARENT}-01"), context)
+        self.assertEqual(parse_traceparent(f"01-{TRACE}-{PARENT}-01-extra"), context)
+
+    def test_version_rules(self) -> None:
+        for bad in (f"ff-{TRACE}-{PARENT}-01", f"00-{TRACE}-{PARENT}-01-extra",
+                    f"01-{TRACE}-{PARENT}-01extra", f"0g-{TRACE}-{PARENT}-01"):
+            self.assertIsNone(parse_traceparent(bad), bad)
+
 
 class Propagation(unittest.TestCase):
     def test_child_keeps_trace_id_and_points_at_parent(self) -> None:
